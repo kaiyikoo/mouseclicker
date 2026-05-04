@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mouse Click Counter</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      padding-top: 100px;
+    }
+
+    button {
+      font-size: 24px;
+      padding: 20px 40px;
+      cursor: pointer;
+    }
+
+    #count {
+      font-size: 48px;
+      margin: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mouse Click Counter</h1>
+  <p>Total Clicks:</p>
+  <div id="count">0</div>
+
+  <button id="clickBtn">Click Me</button>
+  <br><br>
+  <button id="resetBtn">Reset</button>
+
+  <script>
+    let count = 0;
+
+    const countDisplay = document.getElementById("count");
+    const clickBtn = document.getElementById("clickBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    clickBtn.addEventListener("click", function () {
+      count++;
+      countDisplay.textContent = count;
+    });
+
+    resetBtn.addEventListener("click", function () {
+      count = 0;
+      countDisplay.textContent = count;
+    });
+  </script>
+</body>
+</html>
