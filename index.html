@@ -19,6 +19,12 @@
       font-size: 48px;
       margin: 20px;
     }
+
+    #lastClick {
+      margin-top: 16px;
+      color: #333;
+      font-size: 18px;
+    }
   </style>
 </head>
 <body>
@@ -29,6 +35,7 @@
   <button id="clickBtn">Click Me</button>
   <br><br>
   <button id="resetBtn">Reset</button>
+  <p id="lastClick">Last click: Never</p>
 
   <script>
     let count = 0;
@@ -36,16 +43,42 @@
     const countDisplay = document.getElementById("count");
     const clickBtn = document.getElementById("clickBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const lastClickDisplay = document.getElementById("lastClick");
 
-    clickBtn.addEventListener("click", function () {
+    function formatDateTime(isoTime) {
+      if (!isoTime) return "Never";
+      return new Date(isoTime).toLocaleString();
+    }
+
+    async function loadLastClick() {
+      try {
+        const response = await fetch('/api/last-click');
+        const data = await response.json();
+        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
+      } catch (error) {
+        lastClickDisplay.textContent = "Last click: Unavailable";
+      }
+    }
+
+    clickBtn.addEventListener("click", async function () {
       count++;
       countDisplay.textContent = count;
+
+      try {
+        const response = await fetch('/api/last-click', { method: 'POST' });
+        const data = await response.json();
+        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
+      } catch (error) {
+        lastClickDisplay.textContent = "Last click: Unavailable";
+      }
     });
 
     resetBtn.addEventListener("click", function () {
       count = 0;
       countDisplay.textContent = count;
     });
+
+    loadLastClick();
   </script>
 </body>
 </html>
