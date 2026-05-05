@@ -1,84 +1,174 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Mouse Click Counter</title>
+  <title>Dinosaur Click Game</title>
   <style>
     body {
-      font-family: Arial;
+      font-family: Arial, sans-serif;
       text-align: center;
-      padding-top: 100px;
+      padding: 40px 20px;
     }
 
     button {
-      font-size: 24px;
-      padding: 20px 40px;
+      font-size: 20px;
+      padding: 12px 24px;
       cursor: pointer;
+      margin: 6px;
     }
 
-    #count {
-      font-size: 48px;
-      margin: 20px;
+    .stat {
+      font-size: 22px;
+      margin: 8px 0;
     }
 
-    #lastClick {
-      margin-top: 16px;
-      color: #333;
-      font-size: 18px;
+    #leaderboard {
+      max-width: 360px;
+      margin: 20px auto;
+      text-align: left;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    #leaderboard h2 {
+      margin: 0 0 10px 0;
+      font-size: 20px;
+    }
+
+    #leaderboardList {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    #status {
+      color: #555;
+      margin-top: 12px;
     }
   </style>
 </head>
 <body>
-  <h1>Mouse Click Counter</h1>
-  <p>Total Clicks:</p>
-  <div id="count">0</div>
+  <h1>🦖 Dinosaur Click Game</h1>
 
-  <button id="clickBtn">Click Me</button>
-  <br><br>
-  <button id="resetBtn">Reset</button>
-  <p id="lastClick">Last click: Never</p>
+  <div class="stat">Player: <strong id="playerNameDisplay">Unknown</strong></div>
+  <div class="stat">Your Clicks: <strong id="playerClicks">0</strong></div>
+  <div class="stat">Total Clicks: <strong id="totalClicks">0</strong></div>
+
+  <button id="clickBtn">Click Dino</button>
+  <button id="switchPlayerBtn">Switch Player</button>
+
+  <section id="leaderboard">
+    <h2>Leaderboard</h2>
+    <ol id="leaderboardList"></ol>
+  </section>
+
+  <p id="status"></p>
 
   <script>
-    let count = 0;
+    const STORAGE_KEY = 'playerName';
 
-    const countDisplay = document.getElementById("count");
-    const clickBtn = document.getElementById("clickBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const lastClickDisplay = document.getElementById("lastClick");
+    const playerNameDisplay = document.getElementById('playerNameDisplay');
+    const playerClicksDisplay = document.getElementById('playerClicks');
+    const totalClicksDisplay = document.getElementById('totalClicks');
+    const leaderboardList = document.getElementById('leaderboardList');
+    const status = document.getElementById('status');
+    const clickBtn = document.getElementById('clickBtn');
+    const switchPlayerBtn = document.getElementById('switchPlayerBtn');
 
-    function formatDateTime(isoTime) {
-      if (!isoTime) return "Never";
-      return new Date(isoTime).toLocaleString();
+    let playerName = '';
+    let playerClicks = 0;
+
+    function promptForPlayerName() {
+      let input = '';
+
+      while (!input) {
+        const response = window.prompt('Enter your player name:');
+        if (response === null) continue;
+        input = response.trim();
+      }
+
+      localStorage.setItem(STORAGE_KEY, input);
+      return input;
     }
 
-    async function loadLastClick() {
+    function initPlayer() {
+      playerName = localStorage.getItem(STORAGE_KEY);
+      if (!playerName || !playerName.trim()) {
+        playerName = promptForPlayerName();
+      }
+      playerNameDisplay.textContent = playerName;
+      playerClicks = 0;
+      playerClicksDisplay.textContent = String(playerClicks);
+    }
+
+    async function fetchTotalClicks() {
+      const response = await fetch('/api/clicks/total');
+      const data = await response.json();
+      totalClicksDisplay.textContent = String(data.totalClicks || 0);
+    }
+
+    async function fetchLeaderboard() {
+      const response = await fetch('/api/leaderboard');
+      const data = await response.json();
+      leaderboardList.innerHTML = '';
+
+      if (!data.leaderboard || data.leaderboard.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'No clicks yet.';
+        leaderboardList.appendChild(item);
+        return;
+      }
+
+      data.leaderboard.forEach((entry) => {
+        const item = document.createElement('li');
+        item.textContent = `${entry.playerName}: ${entry.clicks}`;
+        leaderboardList.appendChild(item);
+      });
+    }
+
+    async function handleClick() {
       try {
-        const response = await fetch('/api/last-click');
+        status.textContent = '';
+        const response = await fetch('/api/clicks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerName })
+        });
+
         const data = await response.json();
-        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
-      } catch (error) {
-        lastClickDisplay.textContent = "Last click: Unavailable";
+
+        if (!response.ok) {
+          status.textContent = data.error || 'Failed to save click.';
+          return;
+        }
+
+        playerClicks = data.playerClicks;
+        playerClicksDisplay.textContent = String(playerClicks);
+        totalClicksDisplay.textContent = String(data.totalClicks);
+        await fetchLeaderboard();
+      } catch {
+        status.textContent = 'Network error. Try again.';
       }
     }
 
-    clickBtn.addEventListener("click", async function () {
-      count++;
-      countDisplay.textContent = count;
+    function handleSwitchPlayer() {
+      localStorage.removeItem(STORAGE_KEY);
+      initPlayer();
+      status.textContent = `Switched to ${playerName}.`;
+    }
 
+    async function init() {
+      initPlayer();
       try {
-        const response = await fetch('/api/last-click', { method: 'POST' });
-        const data = await response.json();
-        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
-      } catch (error) {
-        lastClickDisplay.textContent = "Last click: Unavailable";
+        await Promise.all([fetchTotalClicks(), fetchLeaderboard()]);
+      } catch {
+        status.textContent = 'Could not load game data.';
       }
-    });
+    }
 
-    resetBtn.addEventListener("click", function () {
-      count = 0;
-      countDisplay.textContent = count;
-    });
+    clickBtn.addEventListener('click', handleClick);
+    switchPlayerBtn.addEventListener('click', handleSwitchPlayer);
 
-    loadLastClick();
+    init();
   </script>
 </body>
 </html>
