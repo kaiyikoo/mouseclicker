@@ -1,84 +1,83 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Mouse Click Counter</title>
+  <title>Dinosaur Click Game</title>
   <style>
-    body {
-      font-family: Arial;
-      text-align: center;
-      padding-top: 100px;
-    }
-
-    button {
-      font-size: 24px;
-      padding: 20px 40px;
-      cursor: pointer;
-    }
-
-    #count {
-      font-size: 48px;
-      margin: 20px;
-    }
-
-    #lastClick {
-      margin-top: 16px;
-      color: #333;
-      font-size: 18px;
-    }
+    body { font-family: Arial; text-align: center; padding: 40px 20px; }
+    #count { font-size: 48px; margin: 20px; }
+    button { font-size: 24px; padding: 18px 28px; cursor: pointer; }
+    .panel { margin: 20px auto; max-width: 500px; }
+    #leaderboard { list-style: none; padding: 0; }
+    #leaderboard li { padding: 6px 0; border-bottom: 1px solid #ddd; }
   </style>
 </head>
 <body>
-  <h1>Mouse Click Counter</h1>
-  <p>Total Clicks:</p>
+  <h1>🦖 Dinosaur Click Game</h1>
+  <p>Player: <strong id="playerName"></strong></p>
+  <p>Your Clicks:</p>
   <div id="count">0</div>
+  <button id="clickBtn">Click Dino</button>
 
-  <button id="clickBtn">Click Me</button>
-  <br><br>
-  <button id="resetBtn">Reset</button>
-  <p id="lastClick">Last click: Never</p>
+  <div class="panel">
+    <h2>Total Clicks (All Players)</h2>
+    <div id="totalClicks">0</div>
+  </div>
+
+  <div class="panel">
+    <h2>Leaderboard</h2>
+    <ol id="leaderboard"></ol>
+  </div>
 
   <script>
-    let count = 0;
+    const countDisplay = document.getElementById('count');
+    const clickBtn = document.getElementById('clickBtn');
+    const totalClicksDisplay = document.getElementById('totalClicks');
+    const leaderboardList = document.getElementById('leaderboard');
+    const playerNameDisplay = document.getElementById('playerName');
 
-    const countDisplay = document.getElementById("count");
-    const clickBtn = document.getElementById("clickBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const lastClickDisplay = document.getElementById("lastClick");
+    const storedName = localStorage.getItem('dinoPlayerName');
+    const playerName = storedName || prompt('Enter your player name:', 'Dino Player') || 'Dino Player';
+    localStorage.setItem('dinoPlayerName', playerName);
+    playerNameDisplay.textContent = playerName;
 
-    function formatDateTime(isoTime) {
-      if (!isoTime) return "Never";
-      return new Date(isoTime).toLocaleString();
+    let myClicks = 0;
+
+    async function loadTotalClicks() {
+      const response = await fetch('/api/clicks/total');
+      const data = await response.json();
+      totalClicksDisplay.textContent = data.totalClicks;
     }
 
-    async function loadLastClick() {
-      try {
-        const response = await fetch('/api/last-click');
-        const data = await response.json();
-        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
-      } catch (error) {
-        lastClickDisplay.textContent = "Last click: Unavailable";
-      }
+    async function loadLeaderboard() {
+      const response = await fetch('/api/leaderboard?limit=10');
+      const data = await response.json();
+      leaderboardList.innerHTML = '';
+
+      data.leaderboard.forEach((entry) => {
+        const li = document.createElement('li');
+        li.textContent = `${entry.playerName}: ${entry.clicks}`;
+        leaderboardList.appendChild(li);
+        if (entry.playerName === playerName) {
+          myClicks = entry.clicks;
+          countDisplay.textContent = myClicks;
+        }
+      });
     }
 
-    clickBtn.addEventListener("click", async function () {
-      count++;
-      countDisplay.textContent = count;
+    clickBtn.addEventListener('click', async () => {
+      const response = await fetch('/api/clicks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerName, clicksToAdd: 1 })
+      });
 
-      try {
-        const response = await fetch('/api/last-click', { method: 'POST' });
-        const data = await response.json();
-        lastClickDisplay.textContent = `Last click: ${formatDateTime(data.lastClickAt)}`;
-      } catch (error) {
-        lastClickDisplay.textContent = "Last click: Unavailable";
-      }
+      const data = await response.json();
+      myClicks = data.clicks;
+      countDisplay.textContent = myClicks;
+      await Promise.all([loadTotalClicks(), loadLeaderboard()]);
     });
 
-    resetBtn.addEventListener("click", function () {
-      count = 0;
-      countDisplay.textContent = count;
-    });
-
-    loadLastClick();
+    Promise.all([loadTotalClicks(), loadLeaderboard()]);
   </script>
 </body>
 </html>
