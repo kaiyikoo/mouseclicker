@@ -1,34 +1,161 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Mouse Click Counter</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dino Jump Click Counter</title>
   <style>
-    body {
-      font-family: Arial;
-      text-align: center;
-      padding-top: 100px;
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(15, 23, 42, 0.75);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
     }
 
-    button {
-      font-size: 24px;
-      padding: 20px 40px;
-      cursor: pointer;
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #1d4ed8 0%, var(--bg-1) 45%, #020617 100%);
+      overflow: hidden;
+    }
+
+    .card {
+      width: min(92vw, 560px);
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 45px rgba(2, 6, 23, 0.65);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 2.5vw, 2.3rem);
+    }
+
+    p.subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
     }
 
     #count {
-      font-size: 48px;
-      margin: 20px;
+      font-size: clamp(2.3rem, 7vw, 3.8rem);
+      font-weight: 700;
+      color: var(--accent);
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+    }
+
+    .dino-zone {
+      height: 120px;
+      border-radius: 16px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      margin: 14px 0 24px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.45) 0%, rgba(2, 6, 23, 0.6) 100%);
+    }
+
+    .ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 12px;
+      border-top: 2px solid rgba(148, 163, 184, 0.45);
+    }
+
+    #dino {
+      position: absolute;
+      bottom: 14px;
+      left: 28px;
+      font-size: 44px;
+      filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.4));
+      transform-origin: center bottom;
+    }
+
+    #dino.jump {
+      animation: dinoJump 420ms ease-out;
+    }
+
+    @keyframes dinoJump {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-48px) rotate(-8deg) scale(1.04); }
+      55% { transform: translateY(-70px) rotate(5deg) scale(1.08); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.45);
+    }
+
+    button:active { transform: translateY(1px) scale(0.99); }
+
+    #clickBtn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06231f;
+      flex: 1;
+    }
+
+    #resetBtn {
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text);
     }
   </style>
 </head>
 <body>
-  <h1>Mouse Click Counter</h1>
-  <p>Total Clicks:</p>
-  <div id="count">0</div>
+  <main class="card">
+    <h1>🦖 Dino Jump Click Counter</h1>
+    <p class="subtitle">Every click makes the dino jump. Keep tapping!</p>
 
-  <button id="clickBtn">Click Me</button>
-  <br><br>
-  <button id="resetBtn">Reset</button>
+    <div class="stats">
+      <span>Total Clicks</span>
+      <div id="count">0</div>
+    </div>
+
+    <section class="dino-zone" aria-label="Dinosaur animation zone">
+      <div id="dino" aria-hidden="true">🦖</div>
+      <div class="ground"></div>
+    </section>
+
+    <div class="buttons">
+      <button id="clickBtn">Jump +1</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </main>
 
   <script>
     let count = 0;
@@ -36,15 +163,24 @@
     const countDisplay = document.getElementById("count");
     const clickBtn = document.getElementById("clickBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const dino = document.getElementById("dino");
+
+    function animateDinoJump() {
+      dino.classList.remove("jump");
+      void dino.offsetWidth;
+      dino.classList.add("jump");
+    }
 
     clickBtn.addEventListener("click", function () {
       count++;
       countDisplay.textContent = count;
+      animateDinoJump();
     });
 
     resetBtn.addEventListener("click", function () {
       count = 0;
       countDisplay.textContent = count;
+      animateDinoJump();
     });
   </script>
 </body>
