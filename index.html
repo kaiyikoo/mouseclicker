@@ -1,45 +1,189 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Dinosaur Click Game</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dino Jump Clicker</title>
   <style>
-    body { font-family: Arial; text-align: center; padding: 40px 20px; }
-    #count { font-size: 48px; margin: 20px; }
-    button { font-size: 24px; padding: 18px 28px; cursor: pointer; }
-    .panel { margin: 20px auto; max-width: 500px; }
-    #leaderboard { list-style: none; padding: 0; }
-    #leaderboard li { padding: 6px 0; border-bottom: 1px solid #ddd; }
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e293b;
+      --card: #111827cc;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent2: #06b6d4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(860px, 100%);
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    .subtitle { margin: 0 0 24px; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: #0b1220;
+      border: 1px solid #233046;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .label { color: var(--muted); font-size: 0.95rem; }
+    .value { font-size: 2rem; font-weight: 700; margin-top: 8px; }
+
+    .game {
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    #dino {
+      font-size: 84px;
+      display: inline-block;
+      user-select: none;
+      transform-origin: center bottom;
+    }
+
+    .jump { animation: jump 240ms ease-out; }
+
+    @keyframes jump {
+      0% { transform: translateY(0); }
+      45% { transform: translateY(-34px) rotate(-5deg); }
+      100% { transform: translateY(0); }
+    }
+
+    #clickBtn {
+      margin-top: 10px;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      color: #022c22;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    #leaderboard { margin: 0; padding-left: 22px; }
+    #leaderboard li { padding: 5px 0; }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: grid;
+      place-items: center;
+      z-index: 2;
+    }
+
+    .login-card {
+      width: min(420px, 92%);
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .login-card input {
+      width: 100%;
+      margin: 10px 0;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #111827;
+      color: var(--text);
+    }
+
+    .login-card button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h1>🦖 Dinosaur Click Game</h1>
-  <p>Player: <strong id="playerName"></strong></p>
-  <p>Your Clicks:</p>
-  <div id="count">0</div>
-  <button id="clickBtn">Click Dino</button>
-
-  <div class="panel">
-    <h2>Total Clicks (All Players)</h2>
-    <div id="totalClicks">0</div>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <h2>Enter Username</h2>
+      <p class="label">You must enter a username every refresh.</p>
+      <input id="usernameInput" type="text" maxlength="30" placeholder="e.g. DinoMaster" />
+      <button id="loginBtn">Start Playing</button>
+    </div>
   </div>
 
-  <div class="panel">
-    <h2>Leaderboard</h2>
-    <ol id="leaderboard"></ol>
-  </div>
+  <main class="app">
+    <h1>🦖 Dino Jump Clicker</h1>
+    <p class="subtitle">Click to jump, earn points, and climb the leaderboard.</p>
+
+    <section class="grid">
+      <article class="panel game full">
+        <div id="dino">🦖</div>
+        <div class="label">Player: <strong id="playerName">-</strong></div>
+        <div class="label">Your Clicks</div>
+        <div class="value" id="count">0</div>
+        <button id="clickBtn" disabled>Jump +1</button>
+      </article>
+
+      <article class="panel">
+        <div class="label">Total Clicks (All Players)</div>
+        <div class="value" id="totalClicks">0</div>
+      </article>
+
+      <article class="panel">
+        <div class="label">Leaderboard</div>
+        <ol id="leaderboard"></ol>
+      </article>
+    </section>
+  </main>
 
   <script>
+    const loginOverlay = document.getElementById('loginOverlay');
+    const usernameInput = document.getElementById('usernameInput');
+    const loginBtn = document.getElementById('loginBtn');
+
+    const dino = document.getElementById('dino');
     const countDisplay = document.getElementById('count');
     const clickBtn = document.getElementById('clickBtn');
     const totalClicksDisplay = document.getElementById('totalClicks');
     const leaderboardList = document.getElementById('leaderboard');
     const playerNameDisplay = document.getElementById('playerName');
 
-    const storedName = localStorage.getItem('dinoPlayerName');
-    const playerName = storedName || prompt('Enter your player name:', 'Dino Player') || 'Dino Player';
-    localStorage.setItem('dinoPlayerName', playerName);
-    playerNameDisplay.textContent = playerName;
-
+    let playerName = '';
     let myClicks = 0;
 
     async function loadTotalClicks() {
@@ -57,27 +201,58 @@
         const li = document.createElement('li');
         li.textContent = `${entry.playerName}: ${entry.clicks}`;
         leaderboardList.appendChild(li);
-        if (entry.playerName === playerName) {
-          myClicks = entry.clicks;
-          countDisplay.textContent = myClicks;
-        }
       });
     }
 
+    async function loadPlayerScore() {
+      const response = await fetch(`/api/player/${encodeURIComponent(playerName)}`);
+      if (!response.ok) {
+        myClicks = 0;
+        countDisplay.textContent = '0';
+        return;
+      }
+      const data = await response.json();
+      myClicks = data.clicks;
+      countDisplay.textContent = myClicks;
+    }
+
+    function jumpDino() {
+      dino.classList.remove('jump');
+      void dino.offsetWidth;
+      dino.classList.add('jump');
+    }
+
     clickBtn.addEventListener('click', async () => {
+      jumpDino();
       const response = await fetch('/api/clicks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerName, clicksToAdd: 1 })
       });
-
       const data = await response.json();
       myClicks = data.clicks;
       countDisplay.textContent = myClicks;
       await Promise.all([loadTotalClicks(), loadLeaderboard()]);
     });
 
-    Promise.all([loadTotalClicks(), loadLeaderboard()]);
+    async function login() {
+      const value = usernameInput.value.trim();
+      if (!value) return;
+
+      playerName = value;
+      playerNameDisplay.textContent = playerName;
+      clickBtn.disabled = false;
+      loginOverlay.style.display = 'none';
+
+      await Promise.all([loadPlayerScore(), loadTotalClicks(), loadLeaderboard()]);
+    }
+
+    loginBtn.addEventListener('click', login);
+    usernameInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        login();
+      }
+    });
   </script>
 </body>
 </html>

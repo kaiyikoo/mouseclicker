@@ -97,6 +97,31 @@ app.post('/api/clicks', async (req, res) => {
   }
 });
 
+
+app.get('/api/player/:playerName', async (req, res) => {
+  const playerName = (req.params.playerName || '').trim();
+  if (!playerName) {
+    res.status(400).json({ error: 'playerName is required' });
+    return;
+  }
+
+  try {
+    const row = await getQuery(
+      'SELECT player_name AS playerName, clicks, updated_at AS updatedAt FROM player_clicks WHERE player_name = ?',
+      [playerName]
+    );
+
+    if (!row) {
+      res.status(404).json({ error: 'Player not found' });
+      return;
+    }
+
+    res.status(200).json(row);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch player score' });
+  }
+});
+
 app.get('/api/clicks/total', async (_req, res) => {
   try {
     const row = await getQuery('SELECT COALESCE(SUM(clicks), 0) AS totalClicks FROM player_clicks');
